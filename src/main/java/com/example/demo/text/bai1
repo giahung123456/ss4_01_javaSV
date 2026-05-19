@@ -1,0 +1,17 @@
+Phần 1 – Phân tích logic: Tại sao lại xuất hiện chuỗi [Movie@3a1b2c3d, ...]?
+1. Nguyên nhân gốc rễ
+Nguyên nhân gốc rễ nằm ở dòng code:
+
+Java
+return movies.toString();
+Khi bạn gọi movies.toString() trên một List<Movie>, Java sẽ duyệt qua từng phần tử trong danh sách và gọi hàm toString() của đối tượng Movie đó.
+
+Vì trong class Movie, bạn chưa override (ghi đè) phương thức toString(), nên Java sẽ mặc định sử dụng hàm toString() của lớp cha cao nhất là Object. Định dạng mặc định của Object.toString() là:
+Tên_Lớp@Mã_Băm_Hex (ClassName@HashCodeHex)
+
+Đó là lý do tại sao frontend nhận được chuỗi Movie@3a1b2c3d. Chuỗi này hoàn toàn là plain text (văn bản thuần túy) chứ không phải là định dạng cấu trúc JSON ({ "key": "value" }). Do đó, frontend không thể dùng các hàm parse JSON mặc định để đọc dữ liệu được.
+
+2. Cơ chế tự động của Spring Boot bị "vô hiệu hóa"
+Bản chất annotation @RestController trong Spring Boot đã được tích hợp sẵn thư viện Jackson. Thư viện này có nhiệm vụ tự động chuyển đổi (serialize) các Java Object/List thành chuỗi JSON một cách chuẩn xác, với điều kiện bạn phải trả về chính Object hoặc List đó.
+
+Do bạn ép kiểu trả về của hàm getMovies() thành String và chủ động gọi .toString(), bạn đã vô tình "ngăn cản" Jackson thực hiện phép thuật của nó. Spring Boot lúc này chỉ hiểu bạn muốn trả về một chuỗi Text thô mà thôi.
